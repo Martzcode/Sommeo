@@ -113,7 +113,7 @@ jobs:
         run: |
           jlink \
             --module-path target/modules \
-            --add-modules com.sommeo \
+            --add-modules com.sommeo,jdk.crypto.ec \
             --strip-debug \
             --no-header-files \
             --no-man-pages \
@@ -200,7 +200,7 @@ jobs:
       - name: Build minimal runtime
         shell: pwsh
         run: |
-          jlink --module-path target/modules --add-modules com.sommeo `
+          jlink --module-path target/modules --add-modules com.sommeo,jdk.crypto.ec `
             --strip-debug --no-header-files --no-man-pages `
             --compress=zip-9 --output target/runtime
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
