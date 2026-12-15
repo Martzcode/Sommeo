@@ -1,0 +1,13 @@
+.root {
+    -fx-background-color: #f5f7fa;
+}
+
+.title {
+    -fx-font-size: 24px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #1f2937;
+}
+
+.status {
+    -fx-text-fill: #6b7280;
+}
