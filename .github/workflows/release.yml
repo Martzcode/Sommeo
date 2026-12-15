@@ -68,7 +68,7 @@ jobs:
           fi
           IFS='.' read -r YEAR MONTH PATCH <<< "$VERSION"
           WIN_VERSION="${YEAR:2:2}.${MONTH}.${PATCH}"
-          MSIX_VERSION="${VERSION}.0"
+          MSIX_VERSION="$((10#$YEAR)).$((10#$MONTH)).$((10#$PATCH)).0"
           {
             echo "version=$VERSION"
             echo "win_version=$WIN_VERSION"
@@ -81,7 +81,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
@@ -159,7 +159,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "25"
