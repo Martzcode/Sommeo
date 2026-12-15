@@ -4,6 +4,7 @@ import com.sommeo.core.CalculatorMode;
 import com.sommeo.ui.ModeView;
 import com.sommeo.ui.NormalCalculatorView;
 import com.sommeo.ui.PlaceholderView;
+import com.sommeo.ui.ScientificCalculatorView;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
@@ -118,7 +119,8 @@ public class MainController {
         ModeView view = views.computeIfAbsent(mode, this::createView);
         activeView = view;
         modeSelector.setText(mode.getLabel());
-        modeSelector.setTooltip(new javafx.scene.control.Tooltip(mode.getDescription()));
+        modeSelector.setTooltip(new Tooltip(mode.getDescription()));
+        resizeWindow(mode);
         Node node = view.getNode();
         contentArea.getChildren().setAll(node);
         node.requestFocus();
@@ -128,7 +130,28 @@ public class MainController {
         if (mode == CalculatorMode.NORMAL) {
             return new NormalCalculatorView();
         }
+        if (mode == CalculatorMode.SCIENTIFIC) {
+            return new ScientificCalculatorView();
+        }
         return new PlaceholderView(mode);
+    }
+
+    private void resizeWindow(CalculatorMode mode) {
+        if (root.getScene() == null || !(root.getScene().getWindow() instanceof Stage stage) || !stage.isShowing()) {
+            return;
+        }
+        boolean scientific = mode == CalculatorMode.SCIENTIFIC;
+        double width = scientific ? 540 : 400;
+        double height = scientific ? 720 : 600;
+        if (Math.abs(stage.getWidth() - width) < 0.5 && Math.abs(stage.getHeight() - height) < 0.5) {
+            return;
+        }
+        double centerX = stage.getX() + stage.getWidth() / 2;
+        double centerY = stage.getY() + stage.getHeight() / 2;
+        stage.setWidth(width);
+        stage.setHeight(height);
+        stage.setX(centerX - width / 2);
+        stage.setY(centerY - height / 2);
     }
 
     private void handleKeyPressed(KeyEvent event) {

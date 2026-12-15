@@ -162,6 +162,76 @@
     -fx-background-color: #1d4ed8;
 }
 
+/* ---------- Mode scientifique ---------- */
+
+.scientific-display {
+    -fx-min-height: 118;
+    -fx-pref-height: 118;
+}
+
+.scientific-value {
+    -fx-font-size: 32px;
+}
+
+.display-value.display-value-long {
+    -fx-font-size: 20px;
+}
+
+.memory-indicator {
+    -fx-font-size: 11px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #2563eb;
+    -fx-background-color: #eff6ff;
+    -fx-background-radius: 4;
+    -fx-padding: 1 6 1 6;
+}
+
+.calc-button.compact {
+    -fx-font-size: 16px;
+    -fx-padding: 6;
+    -fx-background-radius: 10;
+    -fx-border-radius: 10;
+}
+
+.calc-button.compact.function {
+    -fx-font-size: 13px;
+}
+
+.calc-button.compact.operator {
+    -fx-font-size: 18px;
+}
+
+.calc-button.compact.equals {
+    -fx-font-size: 18px;
+}
+
+.calc-button.compact.memory {
+    -fx-background-color: #f1f5f9;
+    -fx-text-fill: #475569;
+    -fx-font-size: 12px;
+}
+
+.calc-button.compact.memory:hover {
+    -fx-background-color: #e2e8f0;
+}
+
+.calc-button.compact.angle-button {
+    -fx-font-size: 12px;
+}
+
+.toggle-button.calc-button {
+    -fx-background-insets: 0;
+}
+
+.toggle-button.calc-button:selected {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+}
+
+.toggle-button.calc-button:selected:hover {
+    -fx-background-color: #1d4ed8;
+}
+
 /* ---------- Modes en attente ---------- */
 
 .placeholder-symbol {
