@@ -6,7 +6,7 @@
 
     <groupId>com.sommeo</groupId>
     <artifactId>sommeo</artifactId>
-    <version>0.1.0-SNAPSHOT</version>
+    <version>2026.12.01-SNAPSHOT</version>
     <name>Sommeo</name>
     <description>Application de bureau JavaFX</description>
 
