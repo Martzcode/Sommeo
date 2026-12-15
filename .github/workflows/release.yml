@@ -1,0 +1,289 @@
+name: Release
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version as YYYY.MM.XX (e.g. 2026.12.01). Empty computes the next version for the current month."
+        required: false
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  version:
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      win_version: ${{ steps.version.outputs.win_version }}
+      msix_version: ${{ steps.version.outputs.msix_version }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Resolve version
+        id: version
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_TYPE: ${{ github.ref_type }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_VERSION: ${{ inputs.version }}
+        run: |
+          PATTERN='^[0-9]{4}\.(0[1-9]|1[0-2])\.(0[1-9]|[1-9][0-9])$'
+          if [ "$REF_TYPE" = "tag" ]; then
+            VERSION="${REF_NAME#v}"
+          elif [ "$EVENT_NAME" = "workflow_dispatch" ] && [ -n "$INPUT_VERSION" ]; then
+            VERSION="$INPUT_VERSION"
+          else
+            YYYY="$(date -u +%Y)"
+            MM="$(date -u +%m)"
+            LATEST="$(git ls-remote --tags --refs origin 'refs/tags/v*' \
+              | awk '{print $2}' \
+              | sed 's#refs/tags/v##' \
+              | awk -F. -v y="$YYYY" -v m="$MM" '$1 == y && $2 == m && $3 ~ /^[0-9][0-9]$/ {print $3}' \
+              | sort -n | tail -n 1)"
+            if [ -z "$LATEST" ]; then
+              XX="01"
+            else
+              NEXT=$((10#$LATEST + 1))
+              if [ "$NEXT" -gt 99 ]; then
+                echo "::error::Monthly release limit (99) reached for $YYYY.$MM"
+                exit 1
+              fi
+              XX="$(printf '%02d' "$NEXT")"
+            fi
+            VERSION="$YYYY.$MM.$XX"
+          fi
+          if [[ ! "$VERSION" =~ $PATTERN ]]; then
+            echo "::error::Invalid version '$VERSION'. Expected YYYY.MM.XX (e.g. 2026.12.01)."
+            exit 1
+          fi
+          IFS='.' read -r YEAR MONTH PATCH <<< "$VERSION"
+          WIN_VERSION="${YEAR:2:2}.${MONTH}.${PATCH}"
+          MSIX_VERSION="${VERSION}.0"
+          {
+            echo "version=$VERSION"
+            echo "win_version=$WIN_VERSION"
+            echo "msix_version=$MSIX_VERSION"
+          } >> "$GITHUB_OUTPUT"
+
+  linux:
+    needs: version
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Install packaging tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y fakeroot rpm
+
+      - name: Build and test
+        run: |
+          mvn -B org.codehaus.mojo:versions-maven-plugin:2.18.0:set \
+            -DnewVersion="${{ needs.version.outputs.version }}" \
+            -DgenerateBackupPoms=false
+          mvn -B clean verify
+
+      - name: Prepare module path
+        run: |
+          mkdir -p target/modules
+          cp "target/sommeo-${{ needs.version.outputs.version }}.jar" target/modules/
+          mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies \
+            -DincludeScope=runtime \
+            -DoutputDirectory=target/modules
+          find target/modules -maxdepth 1 -type f -name 'javafx-*.jar' ! -name '*-linux.jar' -delete
+          ls -lh target/modules
+
+      - name: Build minimal runtime
+        run: |
+          jlink \
+            --module-path target/modules \
+            --add-modules com.sommeo \
+            --strip-debug \
+            --no-header-files \
+            --no-man-pages \
+            --compress=zip-9 \
+            --output target/runtime
+          du -sh target/runtime
+
+      - name: Build deb and rpm
+        env:
+          VERSION: ${{ needs.version.outputs.version }}
+        run: |
+          mkdir -p dist
+          COMMON=(
+            --name Sommeo
+            --app-version "$VERSION"
+            --module-path target/modules
+            --module com.sommeo/com.sommeo.App
+            --runtime-image target/runtime
+            --dest dist
+            --linux-package-name sommeo
+            --linux-menu-group "Utility"
+            --linux-shortcut
+            --java-options "-Dfile.encoding=UTF-8"
+          )
+          jpackage --type deb "${COMMON[@]}" \
+            --linux-deb-maintainer "Sommeo <sommeo@users.noreply.github.com>"
+          jpackage --type rpm "${COMMON[@]}" \
+            --linux-rpm-license-type "Apache-2.0"
+          ls -lh dist
+
+      - name: Upload Linux packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: linux-packages
+          path: |
+            dist/*.deb
+            dist/*.rpm
+          if-no-files-found: error
+
+  windows:
+    needs: version
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "25"
+          cache: maven
+
+      - name: Ensure WiX Toolset
+        shell: pwsh
+        run: |
+          if (-not (Get-Command candle.exe -ErrorAction SilentlyContinue)) {
+            choco install wixtoolset -y --no-progress
+            $candle = Get-ChildItem "C:\Program Files (x86)\WiX Toolset*" -Recurse -Filter candle.exe -ErrorAction SilentlyContinue |
+              Select-Object -First 1
+            if (-not $candle) { throw "WiX Toolset installation failed" }
+            Write-Output $candle.DirectoryName | Out-File -FilePath $env:GITHUB_PATH -Encoding utf8 -Append
+            $env:Path = "$($candle.DirectoryName);$env:Path"
+          }
+
+      - name: Build and test
+        shell: pwsh
+        run: |
+          mvn -B org.codehaus.mojo:versions-maven-plugin:2.18.0:set "-DnewVersion=${{ needs.version.outputs.version }}" "-DgenerateBackupPoms=false"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          mvn -B clean verify
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+
+      - name: Prepare module path
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force target/modules | Out-Null
+          Copy-Item "target/sommeo-${{ needs.version.outputs.version }}.jar" target/modules/
+          mvn -B org.apache.maven.plugins:maven-dependency-plugin:3.7.0:copy-dependencies "-DincludeScope=runtime" "-DoutputDirectory=target/modules"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem target/modules -Filter "javafx-*.jar" |
+            Where-Object { $_.Name -notlike "*-win.jar" } |
+            Remove-Item -Force
+          Get-ChildItem target/modules | Select-Object Name, Length
+
+      - name: Build minimal runtime
+        shell: pwsh
+        run: |
+          jlink --module-path target/modules --add-modules com.sommeo `
+            --strip-debug --no-header-files --no-man-pages `
+            --compress=zip-9 --output target/runtime
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $size = (Get-ChildItem target/runtime -Recurse -File | Measure-Object Length -Sum).Sum / 1MB
+          Write-Output ("Runtime size: {0:N1} MB" -f $size)
+
+      - name: Build Windows packages
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.version }}"
+          $winVersion = "${{ needs.version.outputs.win_version }}"
+          New-Item -ItemType Directory -Force dist | Out-Null
+          $base = @(
+            "--name", "Sommeo",
+            "--module-path", "target/modules",
+            "--module", "com.sommeo/com.sommeo.App",
+            "--runtime-image", "target/runtime",
+            "--java-options", "-Dfile.encoding=UTF-8"
+          )
+          $upgradeUuid = "7f3e2c1a-9b4d-4e6f-8a1b-2c3d4e5f6a7b"
+          jpackage @base --type app-image --app-version $version --dest dist/app-image
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          jpackage @base --type msi --app-version $winVersion --dest dist --win-menu --win-shortcut --win-dir-chooser --win-upgrade-uuid $upgradeUuid
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Move-Item "dist/Sommeo-$winVersion.msi" "dist/Sommeo-$version.msi" -Force
+          jpackage @base --type exe --app-version $winVersion --dest dist --win-menu --win-shortcut --win-dir-chooser --win-upgrade-uuid $upgradeUuid
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Move-Item "dist/Sommeo-$winVersion.exe" "dist/Sommeo-$version.exe" -Force
+          Get-ChildItem dist -File | Select-Object Name, Length
+
+      - name: Build MSIX package
+        shell: pwsh
+        run: |
+          $version = "${{ needs.version.outputs.version }}"
+          $msixVersion = "${{ needs.version.outputs.msix_version }}"
+
+          $staging = "dist/msix/staging"
+          if (Test-Path "dist/msix") { Remove-Item "dist/msix" -Recurse -Force }
+          New-Item -ItemType Directory -Force $staging | Out-Null
+          Copy-Item "dist/app-image/Sommeo/*" $staging -Recurse -Force
+          powershell -NoProfile -ExecutionPolicy Bypass -File "packaging/windows/New-MsixAssets.ps1" -OutputDirectory "$staging/Assets"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          (Get-Content "packaging/msix/AppxManifest.xml" -Raw).Replace("__VERSION__", $msixVersion) |
+            Set-Content "$staging/AppxManifest.xml" -Encoding utf8
+
+          $makeappx = Get-ChildItem "C:\Program Files (x86)\Windows Kits\10\bin" -Recurse -Filter makeappx.exe -ErrorAction SilentlyContinue |
+            Where-Object { $_.FullName -like "*\x64\*" } |
+            Sort-Object FullName -Descending |
+            Select-Object -First 1 -ExpandProperty FullName
+          if (-not $makeappx) { throw "MakeAppx.exe not found" }
+
+          & $makeappx pack /d $staging /p "dist/Sommeo_${version}_x64.msix" /o
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Get-ChildItem dist -File | Select-Object Name, Length
+
+      - name: Upload Windows packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-packages
+          path: |
+            dist/*.msi
+            dist/*.exe
+            dist/*.msix
+          if-no-files-found: error
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download packages
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+
+      - name: Publish GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "$GITHUB_REF_NAME" dist/* \
+            --repo "$GITHUB_REPOSITORY" \
+            --title "Sommeo $GITHUB_REF_NAME" \
+            --generate-notes
