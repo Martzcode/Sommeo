@@ -1,0 +1,195 @@
+.root {
+    -fx-font-family: "Segoe UI", "System", sans-serif;
+}
+
+.window-root {
+    -fx-background-color: #ffffff;
+    -fx-border-color: #e5e7eb;
+    -fx-border-width: 1;
+}
+
+/* ---------- Barre de titre personnalisée ---------- */
+
+.title-bar {
+    -fx-padding: 8 8 8 14;
+    -fx-min-height: 42;
+    -fx-pref-height: 42;
+    -fx-background-color: #ffffff;
+    -fx-border-color: transparent transparent #f1f5f9 transparent;
+    -fx-border-width: 0 0 1 0;
+}
+
+.title-brand {
+    -fx-font-size: 13px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.mode-selector {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6b7280;
+    -fx-font-size: 12px;
+    -fx-padding: 4 8 4 8;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.mode-selector .label {
+    -fx-text-fill: #6b7280;
+}
+
+.mode-selector .arrow {
+    -fx-background-color: #9ca3af;
+}
+
+.mode-selector:hover {
+    -fx-background-color: #f3f4f6;
+}
+
+.mode-selector:hover .label {
+    -fx-text-fill: #374151;
+}
+
+.window-button {
+    -fx-background-color: transparent;
+    -fx-text-fill: #6b7280;
+    -fx-font-size: 13px;
+    -fx-min-width: 32;
+    -fx-min-height: 28;
+    -fx-padding: 0;
+    -fx-background-radius: 6;
+    -fx-cursor: hand;
+}
+
+.window-button:hover {
+    -fx-background-color: #f3f4f6;
+    -fx-text-fill: #111827;
+}
+
+.window-button.pin-button {
+    -fx-font-size: 11px;
+}
+
+.window-button.pin-button:selected {
+    -fx-background-color: #eff6ff;
+}
+
+.window-button.pin-button:selected:hover {
+    -fx-background-color: #dbeafe;
+}
+
+.window-button.close-button:hover {
+    -fx-background-color: #fee2e2;
+    -fx-text-fill: #b91c1c;
+}
+
+/* ---------- Contenu ---------- */
+
+.content-area {
+    -fx-background-color: #ffffff;
+}
+
+.mode-view {
+    -fx-spacing: 10;
+}
+
+/* ---------- Calculatrice ---------- */
+
+.display {
+    -fx-background-color: #f8fafc;
+    -fx-background-radius: 14;
+    -fx-min-height: 128;
+    -fx-pref-height: 128;
+}
+
+.expression {
+    -fx-text-fill: #9ca3af;
+    -fx-font-size: 14px;
+    -fx-min-height: 18;
+}
+
+.display-value {
+    -fx-text-fill: #111827;
+    -fx-font-size: 44px;
+    -fx-font-weight: bold;
+    -fx-font-family: "Consolas", "Segoe UI", monospace;
+}
+
+.calc-button {
+    -fx-font-size: 19px;
+    -fx-font-weight: bold;
+    -fx-background-radius: 12;
+    -fx-border-radius: 12;
+    -fx-cursor: hand;
+    -fx-padding: 12;
+    -fx-background-color: #f8fafc;
+    -fx-border-color: transparent;
+    -fx-text-fill: #111827;
+}
+
+.calc-button:hover {
+    -fx-background-color: #f1f5f9;
+}
+
+.calc-button:pressed {
+    -fx-background-color: #e2e8f0;
+}
+
+.calc-button.function {
+    -fx-background-color: #eef2ff;
+    -fx-text-fill: #4338ca;
+}
+
+.calc-button.function:hover {
+    -fx-background-color: #e0e7ff;
+}
+
+.calc-button.operator {
+    -fx-background-color: #eff6ff;
+    -fx-text-fill: #1d4ed8;
+}
+
+.calc-button.operator:hover {
+    -fx-background-color: #dbeafe;
+}
+
+.calc-button.equals {
+    -fx-background-color: #2563eb;
+    -fx-text-fill: #ffffff;
+}
+
+.calc-button.equals:hover {
+    -fx-background-color: #1d4ed8;
+}
+
+/* ---------- Modes en attente ---------- */
+
+.placeholder-symbol {
+    -fx-font-size: 36px;
+    -fx-text-fill: #2563eb;
+    -fx-background-color: #eff6ff;
+    -fx-background-radius: 20;
+    -fx-min-width: 72px;
+    -fx-min-height: 72px;
+    -fx-alignment: center;
+}
+
+.placeholder-title {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #111827;
+}
+
+.placeholder-description {
+    -fx-font-size: 14px;
+    -fx-text-fill: #6b7280;
+}
+
+.placeholder-badge {
+    -fx-font-size: 12px;
+    -fx-font-weight: bold;
+    -fx-text-fill: #92400e;
+    -fx-background-color: #fef3c7;
+    -fx-background-radius: 999;
+    -fx-padding: 6 14 6 14;
+}
