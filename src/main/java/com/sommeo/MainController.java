@@ -1,6 +1,7 @@
 package com.sommeo;
 
 import com.sommeo.core.CalculatorMode;
+import com.sommeo.ui.EngineeringCalculatorView;
 import com.sommeo.ui.GraphingCalculatorView;
 import com.sommeo.ui.ModeView;
 import com.sommeo.ui.MonetaryCalculatorView;
@@ -141,6 +142,9 @@ public class MainController {
         if (mode == CalculatorMode.GRAPHING) {
             return new GraphingCalculatorView();
         }
+        if (mode == CalculatorMode.ENGINEERING) {
+            return new EngineeringCalculatorView();
+        }
         return new PlaceholderView(mode);
     }
 
@@ -151,8 +155,9 @@ public class MainController {
         boolean scientific = mode == CalculatorMode.SCIENTIFIC;
         boolean monetary = mode == CalculatorMode.MONETARY;
         boolean graphing = mode == CalculatorMode.GRAPHING;
-        double width = graphing ? 680 : scientific ? 540 : monetary ? 460 : 400;
-        double height = graphing ? 720 : scientific ? 720 : monetary ? 680 : 600;
+        boolean engineering = mode == CalculatorMode.ENGINEERING;
+        double width = graphing ? 680 : (scientific || engineering) ? 540 : monetary ? 460 : 400;
+        double height = graphing || scientific || engineering ? 720 : monetary ? 680 : 600;
         if (Math.abs(stage.getWidth() - width) < 0.5 && Math.abs(stage.getHeight() - height) < 0.5) {
             return;
         }

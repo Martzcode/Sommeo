@@ -443,6 +443,18 @@
     -fx-text-fill: #b91c1c;
 }
 
+/* ---------- Mode ingénierie ---------- */
+
+.engineering-display {
+    -fx-min-height: 96;
+    -fx-pref-height: 96;
+}
+
+.engineering-value {
+    -fx-font-size: 26px;
+    -fx-text-fill: #0f766e;
+}
+
 /* ---------- Modes en attente ---------- */
 
 .placeholder-symbol {
